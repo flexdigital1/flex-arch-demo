@@ -1,0 +1,48 @@
+services:
+  - type: web
+    name: flex-sites-arch-edge
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: flex-sites-arch-cache
+          property: connectionString
+
+  - type: keyvalue
+    name: flex-sites-arch-cache
+    plan: free
+    ipAllowList: []
+
+  - type: web
+    name: flex-sites-arch-site
+    runtime: static
+    plan: free
+    branch: main
+    buildCommand: ""
+    staticPublishPath: ./public
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /cdn-probe.json
+        name: Cache-Control
+        value: public, max-age=120
+      - path: /style.css
+        name: Cache-Control
+        value: public, max-age=600
+      - path: /app.js
+        name: Cache-Control
+        value: public, max-age=600
+      - path: /*
+        name: Cache-Control
+        value: public, max-age=60

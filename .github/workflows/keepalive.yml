@@ -1,0 +1,12 @@
+name: keepalive
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: ping the demo API
+        run: |
+          curl -sS --max-time 60 -o /dev/null -w "status %{http_code} in %{time_total}s\n" https://flex-sites-arch-edge.onrender.com/api/stats || true
