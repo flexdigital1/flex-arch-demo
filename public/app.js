@@ -27,7 +27,7 @@
     try {
       var r = await fetch(api('/api/stats'), { cache: 'no-store' });
       var s = await r.json();
-      render(s);
+      try { render(s); } catch (e) { if (window.console) console.warn('render error', e && e.message); }
       $('liveText').textContent = 'متصل';
     } catch (e) {
       $('liveText').textContent = 'انقطع الاتصال';
@@ -196,26 +196,31 @@
       .catch(function () {});
   }
 
+  // assets that arrived without a network transfer came from a cache
   function measureCdn() {
     var entries = performance.getEntriesByType('resource').filter(function (e) {
       return /\.(css|js|json|woff2?|png|jpg|svg)(\?|$)/.test(e.name);
     });
+    if (!entries.length) return;
     var cached = entries.filter(function (e) { return e.transferSize === 0 && e.decodedBodySize > 0; }).length;
-    var pct = entries.length ? Math.round((cached / entries.length) * 100) : 0;
-    $('cdnRatio').textContent = cached + '/' + entries.length;
-    $('cdnBar').style.width = pct + '%';
-    $('chipCdn').textContent = entries.length ? pct + '%' : '—';
-
+    var box = $('cdnKb');
+    if (box) box.title = 'assets ' + entries.length + ' · from cache ' + cached;
   }
 
   $('loadBtn').addEventListener('click', function () { runLoad(40); });
   $('cacheBtn').addEventListener('click', cacheTest);
 
+  function safe(fn) {
+    return function () {
+      try { return fn.apply(null, arguments); } catch (e) { if (window.console) console.warn('panel error', e && e.message); }
+    };
+  }
+
   window.addEventListener('load', function () {
-    probeCdn();
-    measureCdn();
+    safe(probeCdn)();
+    safe(measureCdn)();
     poll();
     setInterval(poll, 1200);
-    setInterval(probeCdn, 5000);
+    setInterval(safe(probeCdn), 5000);
   });
 })();
