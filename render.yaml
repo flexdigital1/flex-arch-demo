@@ -25,7 +25,6 @@ services:
   - type: web
     name: flex-sites-arch-site
     runtime: static
-    plan: free
     branch: main
     buildCommand: ""
     staticPublishPath: ./public
