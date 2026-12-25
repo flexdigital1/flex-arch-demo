@@ -20,6 +20,7 @@ services:
   - type: keyvalue
     name: flex-sites-arch-cache
     plan: free
+    region: frankfurt
     ipAllowList: []
 
   - type: web

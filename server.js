@@ -193,7 +193,7 @@ async function handleData(req, res, url) {
   target.inflight += 1;
   try {
     const r = await fetch(`http://127.0.0.1:${target.port}/data?q=${encodeURIComponent(q)}`, {
-      signal: AbortSignal.timeout(4000)
+      signal: AbortSignal.timeout(10000)
     });
     out = await r.json();
   } catch (e) {
@@ -204,9 +204,10 @@ async function handleData(req, res, url) {
   if (!out) return sendJson(res, 502, { error: 'origin_failed', server: target.id });
 
   const jobId = 'job-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  await store.rpush('queue:jobs', JSON.stringify({ id: jobId, kind: 'email+analytics', q, at: Date.now() }));
-  await store.incr('stats:queue:enqueued');
-  await store.incr('stats:requests');
+  // queue + counters are fired without awaiting: the client should not wait on Redis round trips
+  store.rpush('queue:jobs', JSON.stringify({ id: jobId, kind: 'email+analytics', q, at: Date.now() }));
+  store.incr('stats:queue:enqueued');
+  store.incr('stats:requests');
 
   requestTimes.push(Date.now());
   const edgeMs = Date.now() - t0;

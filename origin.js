@@ -24,27 +24,27 @@ const server = http.createServer(async (req, res) => {
 
       const cached = await store.get(key);
       if (cached) {
-        await store.incr('stats:cache:hit');
-        await store.incr(`stats:origin:${APP_ID}`);
+        store.incr('stats:cache:hit');
+        store.incr(`stats:origin:${APP_ID}`);
         return send(res, 200, {
           server: APP_ID, pid: process.pid, source: 'redis', cacheKey: key,
           ms: Date.now() - t0, data: JSON.parse(cached)
         });
       }
 
-      await store.incr('stats:cache:miss');
+      store.incr('stats:cache:miss');
       let pending = inflight.get(key);
       if (!pending) {
         pending = (async () => {
           const dbRes = await fetch(`${DB_URL}/query?q=${encodeURIComponent(q)}`, { signal: AbortSignal.timeout(4000) });
           const dbData = await dbRes.json();
-          await store.setex(key, CACHE_TTL, JSON.stringify(dbData));
+          store.setex(key, CACHE_TTL, JSON.stringify(dbData));
           return dbData;
         })().finally(() => inflight.delete(key));
         inflight.set(key, pending);
       }
       const dbData = await pending;
-      await store.incr(`stats:origin:${APP_ID}`);
+      store.incr(`stats:origin:${APP_ID}`);
       return send(res, 200, {
         server: APP_ID, pid: process.pid, source: 'db', cacheKey: key,
         ms: Date.now() - t0, data: dbData
