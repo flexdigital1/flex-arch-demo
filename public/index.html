@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>flex.sites — موقع شغال على سيرفرات حقيقية</title>
+<meta name="description" content="ديمو حي: CDN، Load Balancer، سيرفرين، Redis، وQueue. كل رقم على الصفحة جاي من طلب حقيقي.">
+<meta name="theme-color" content="#05080F">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="aura" aria-hidden="true"></div>
+
+<header class="top">
+  <div class="brand">
+    <span class="logo">flex<span class="dotsep">.</span>sites</span>
+    <span class="badge">DEMO حي</span>
+  </div>
+  <div class="live" id="live"><i></i><span id="liveText">بيقرأ</span></div>
+</header>
+
+<main>
+  <section class="hero">
+    <p class="kicker">معمارية شغالة، مش رسمة</p>
+    <h1>مش موك أب.<br>ده موقع شغال على <em>سيرفرات حقيقية</em>.</h1>
+    <p class="sub">كل رقم تحت جاي من طلب حقيقي عدّى على CDN، Load Balancer، سيرفرين، Redis، وQueue — كله من الفري تيرز.</p>
+
+    <div class="counter">
+      <div class="num" id="total">0</div>
+      <div class="num-label">طلب عدّى على المنظومة من أول ما نزل الموقع</div>
+      <div class="spark" id="spark" aria-hidden="true"></div>
+      <div class="num-meta"><span><b id="rps">0</b> طلب/ثانية</span><span class="sep">·</span><span>آخر طلب <b id="edgeMs">—</b> مللي</span><span class="sep">·</span><span>الجلسة دي <b id="sessionTotal">0</b></span></div>
+    </div>
+
+    <div class="cta-row">
+      <button id="loadBtn" class="btn">شغّل ضغط — 40 طلب</button>
+      <button id="cacheBtn" class="btn ghost">اختبار الكاش</button>
+    </div>
+    <p class="hint" id="hint">اضغط الزرار، وشوف الأربع كروت بتتحرك.</p>
+  </section>
+
+  <section class="grid">
+    <article class="card">
+      <header class="card-head">
+        <span class="pill">☁️ CDN</span>
+        <span class="tag" id="cdnTag">Render CDN</span>
+      </header>
+      <h2>الملفات بتوصل من أقرب نقطة</h2>
+      <p class="fine">الصفحة والملفات بتتخدم من شبكة توزيع، مش من السيرفر كل مرة.</p>
+      <div class="stats">
+        <div><b id="cdnMs">—</b><span>مللي وقت الرد</span></div>
+        <div><b id="cdnAge">—</b><span>Age من الـCDN</span></div>
+        <div><b id="cdnKb">—</b><span>كيلوبايت</span></div>
+      </div>
+      <ul class="kv" id="cdnHeaders"><li><span>بيتحمّل…</span><b>—</b></li></ul>
+    </article>
+
+    <article class="card">
+      <header class="card-head">
+        <span class="pill">⚖️ LB</span>
+        <span class="tag">round robin</span>
+      </header>
+      <h2>الطلبات بتتوزّع على سيرفرين</h2>
+      <p class="fine">كل طلب بيروح لسيرفر بالتناوب، ولو سيرفر وقع بيتشال من التوزيع.</p>
+      <div class="servers" id="servers"></div>
+    </article>
+
+    <article class="card">
+      <header class="card-head">
+        <span class="pill">⚡ Redis</span>
+        <span class="tag" id="redisTag">cache</span>
+      </header>
+      <h2>النتيجة بتتحفظ بدل ما نسأل الداتابيز</h2>
+      <p class="fine">أول طلب بيروح للداتابيز، واللي بعده بيتقرأ من الكاش.</p>
+      <div class="stats">
+        <div><b id="hitCount">0</b><span>إصابة</span></div>
+        <div><b id="missCount">0</b><span>تفويت</span></div>
+        <div><b id="hitRatio">0%</b><span>نسبة الكاش</span></div>
+      </div>
+      <div class="bar amber"><i id="hitBar" style="width:0%"></i></div>
+      <p class="fine mono" id="redisFine">—</p>
+    </article>
+
+    <article class="card">
+      <header class="card-head">
+        <span class="pill">📦 Queue</span>
+        <span class="tag">background</span>
+      </header>
+      <h2>الشغل التقيل بيتعمل في الخلفية</h2>
+      <p class="fine">كل طلب بيرمي وظيفة (إيميل + تحليلات) والوركر بيفضّيها لوحده.</p>
+      <div class="stats">
+        <div><b id="qDepth">0</b><span>في الانتظار</span></div>
+        <div><b id="qDone">0</b><span>خلصت</span></div>
+        <div><b id="qRate">0</b><span>وظيفة/ثانية</span></div>
+      </div>
+      <div class="jobs" id="jobs"></div>
+    </article>
+  </section>
+
+  <section class="note">
+    <p><b>الأرقام كلها حقيقية.</b> سيرفرين شغالين، Redis شغال، والـQueue بتتفرّغ لحظة بلحظة. الصفحة دي بتقرأ من الـAPI كل ثانية.</p>
+    <p class="mono" id="footMeta">—</p>
+  </section>
+
+  <section class="cta">
+    <h3>عايز موقع كده لشغلك؟</h3>
+    <p>بنبني مواقع بتستحمل الزحمة، من أول يوم.</p>
+    <a class="btn wide" href="https://www.instagram.com/flex.sites/" target="_blank" rel="noopener">كلّمنا على @flex.sites</a>
+  </section>
+</main>
+
+<footer class="arch">
+  <div class="arch-head">
+    <span class="arch-title">⚙ architecture</span>
+    <span class="arch-rate"><i></i><b id="archRate">0</b> req/s</span>
+  </div>
+  <div class="chips">
+    <div class="chip on" data-chip="users"><span class="ic">👤</span><span class="lbl">المستخدمين</span><span class="val" id="chipUsers">1</span></div>
+    <div class="chip on" data-chip="cdn"><span class="ic">☁️</span><span class="lbl">CDN</span><span class="val" id="chipCdn">—</span></div>
+    <div class="chip on" data-chip="lb"><span class="ic">⚖️</span><span class="lbl">LB</span><span class="val" id="chipLb">—</span></div>
+    <div class="chip on" data-chip="app"><span class="ic">🖥️</span><span class="lbl">App ×2</span><span class="val" id="chipApp">—</span></div>
+    <div class="chip on" data-chip="redis"><span class="ic">⚡</span><span class="lbl">Redis</span><span class="val" id="chipRedis">—</span></div>
+    <div class="chip on" data-chip="db"><span class="ic">🗄️</span><span class="lbl">DB</span><span class="val" id="chipDb">—</span></div>
+    <div class="chip on" data-chip="queue"><span class="ic">📦</span><span class="lbl">Queue</span><span class="val" id="chipQueue">—</span></div>
+  </div>
+</footer>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

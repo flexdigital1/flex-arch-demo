@@ -1,0 +1,13 @@
+{
+  "name": "flex-arch-demo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "flex.sites architecture demo: CDN + load balancer + 2 app servers + Redis cache + queue",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "NO_SPAWN=1 node server.js"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": { "ioredis": "^5.4.1" }
+}
